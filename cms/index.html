@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apex CMS</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #202733; background: #f7f9fc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 58rem; padding: 2rem 1.25rem 3rem; margin: auto; }
+    h1 { margin: 0; font-size: 1.85rem; }
+    header p { margin: .35rem 0 1.4rem; color: #495567; }
+    .toolbar { display: flex; align-items: center; gap: .75rem; position: sticky; top: 0; z-index: 1; padding: .8rem 0; background: #f7f9fc; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; padding: 1.25rem; border: 1px solid #dce2ea; border-radius: 12px; background: #fff; }
+    label { display: grid; align-content: start; gap: .3rem; font-weight: 600; }
+    input, button { font: inherit; border-radius: 7px; min-height: 2.65rem; }
+    input { min-width: 0; width: 100%; padding: .45rem .65rem; color: inherit; border: 1px solid #b8c1cd; }
+    button { flex-shrink: 0; padding: .45rem .9rem; color: #fff; border: 0; background: #2454a4; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; }
+    input:focus-visible, button:focus-visible { outline: 2px solid #2454a4; outline-offset: 2px; }
+    #status { color: #495567; }
+    #status[data-error="true"] { color: #a12633; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Apex CMS</h1>
+      <p>Edit the labels, demo username, and messages shown in the app.</p>
+    </header>
+    <form id="editor">
+      <div class="toolbar">
+        <button id="save" disabled>Save changes</button>
+        <span id="status" role="status">Loading content…</span>
+      </div>
+      <div id="fields" class="fields"></div>
+    </form>
+  </main>
+  <script>
+    const form = document.querySelector('#editor');
+    const fields = document.querySelector('#fields');
+    const save = document.querySelector('#save');
+    const statusText = document.querySelector('#status');
+
+    function showStatus(message, error = false) {
+      statusText.textContent = message;
+      statusText.dataset.error = error;
+    }
+
+    async function load() {
+      try {
+        const response = await fetch('/api/labels');
+        if (!response.ok) throw new Error();
+        for (const [key, value] of Object.entries(await response.json())) {
+          const label = document.createElement('label');
+          const name = key.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+          label.textContent = name[0].toUpperCase() + name.slice(1);
+          const input = document.createElement('input');
+          input.name = key;
+          input.type = key === 'demoUsername' ? 'email' : 'text';
+          input.value = value;
+          input.maxLength = 200;
+          input.required = true;
+          label.append(input);
+          fields.append(label);
+        }
+        save.disabled = false;
+        showStatus('');
+      } catch {
+        showStatus('Could not load the CMS. Reload to try again.', true);
+      }
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      save.disabled = true;
+      showStatus('Saving…');
+      try {
+        const response = await fetch('/api/labels', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        showStatus('Saved. The app refreshes within 15 seconds.');
+      } catch (error) {
+        showStatus(error.message || 'Could not save changes.', true);
+      } finally {
+        save.disabled = false;
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "name": "apex-react-native-exercise",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "android": "react-native run-android",
+    "start": "react-native start",
+    "cms": "node cms/server.cjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-firebase/app": "23.8.8",
+    "@react-native-firebase/messaging": "23.8.8",
+    "@react-navigation/drawer": "7.14.5",
+    "@react-navigation/native": "7.5.2",
+    "@react-navigation/native-stack": "7.21.1",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-gesture-handler": "2.32.0",
+    "react-native-reanimated": "4.5.5",
+    "react-native-safe-area-context": "^5.5.2",
+    "react-native-screens": "4.25.2",
+    "react-native-webview": "13.17.0",
+    "react-native-worklets": "0.10.4"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "20.2.0",
+    "@react-native-community/cli-platform-android": "20.2.0",
+    "@react-native/babel-preset": "0.86.3",
+    "@react-native/metro-config": "0.86.3",
+    "@react-native/typescript-config": "0.86.3",
+    "@types/react": "^19.2.0",
+    "react-native-dotenv": "5.0.0",
+    "typescript": "^5.8.3"
+  },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "^1.13.6"
+    }
+  },
+  "engines": {
+    "node": ">= 22.13.0"
+  }
+}

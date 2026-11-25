@@ -1,0 +1,35 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Node and Metro
+node_modules/
+npm-debug.log*
+.metro-health-check*
+*.jsbundle
+
+# Android build output, local settings, and signing keys
+build/
+.idea/
+.gradle/
+.cxx/
+.kotlin/
+local.properties
+*.apk
+*.aab
+*.iml
+*.hprof
+*.jks
+*.keystore
+!/android/app/debug.keystore
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+/android/app/google-services.json
+*firebase-adminsdk*.json
+
+# Local CMS data
+/cms/content.json
+/cms/content.json.tmp
