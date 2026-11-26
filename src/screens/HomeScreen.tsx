@@ -13,16 +13,19 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "../components/ActionButton";
 import { CountryCard } from "../components/CountryCard";
-import { useLabels } from "../services/cmsLabels";
+import { CountryReport } from "../components/CountryReport";
+import { useLabels, type Language } from "../services/cmsLabels";
 import { fetchCountries, type Country } from "../services/countries";
 import { useAppColors } from "../theme";
 
 type HomeProps = {
+  accountEmail: string | null;
+  language: Language;
   onCash: (country: Country) => void;
   onWhish: () => void;
 };
 
-export function HomeScreen({ onCash, onWhish }: HomeProps) {
+export function HomeScreen({ accountEmail, language, onCash, onWhish }: HomeProps) {
   const labels = useLabels();
   const colors = useAppColors();
   const [countries, setCountries] = useState<Country[]>([]);
@@ -98,7 +101,7 @@ export function HomeScreen({ onCash, onWhish }: HomeProps) {
           accessibilityLiveRegion="polite"
           style={[styles.footerText, { color: colors.muted }]}
         >
-          {errorMessage}
+          {language === "ar" ? labels.countriesLoadError : errorMessage}
         </Text>
         <ActionButton title={labels.retry} onPress={loadPage} />
       </View>
@@ -117,7 +120,7 @@ export function HomeScreen({ onCash, onWhish }: HomeProps) {
       <FlatList
         contentContainerStyle={[
           styles.list,
-          { paddingBottom: insets.bottom + 16 },
+          { paddingBottom: insets.bottom + 72 },
         ]}
         data={countries}
         numColumns={2}
@@ -139,13 +142,14 @@ export function HomeScreen({ onCash, onWhish }: HomeProps) {
           </View>
         )}
       />
+      <CountryReport countries={countries} email={accountEmail} language={language} />
       <Modal
         animationType="slide"
         onRequestClose={() => setSelected(null)}
         transparent
         visible={selected !== null}
       >
-        <View style={styles.backdrop}>
+        <View style={[styles.backdrop, { direction: language === "ar" ? "rtl" : "ltr" }]}>
           <Pressable
             accessibilityLabel={labels.dismissPayment}
             accessibilityRole="button"

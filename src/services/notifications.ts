@@ -1,21 +1,26 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getApps } from '@react-native-firebase/app';
 import {
+  deleteToken,
   getInitialNotification,
   getMessaging,
   onMessage,
   onNotificationOpenedApp,
+  setAutoInitEnabled,
   type FirebaseMessagingTypes,
 } from '@react-native-firebase/messaging';
 import { useEffect, useState } from 'react';
 import { Alert, AppState, PermissionsAndroid, Platform } from 'react-native';
+import { useLabels } from './cmsLabels';
 
 const storageKey = 'apex.notification-message-ids';
+export const notificationsKey = 'apex.notifications-enabled';
 type RemoteMessage = FirebaseMessagingTypes.RemoteMessage;
 
 // Android foreground and headless handlers can both see the same message.
 // Serialize storage updates and persist IDs so a later notification tap counts once.
 let pendingWrite: Promise<unknown> = Promise.resolve();
+let subscriptionUpdate: Promise<unknown> = Promise.resolve();
 const countListeners = new Set<(count: number) => void>();
 
 async function readMessageIds(): Promise<string[]> {
@@ -28,7 +33,7 @@ export function recordNotification({
 }: Pick<RemoteMessage, 'messageId'>) {
   const write = pendingWrite.then(async () => {
     const ids = await readMessageIds();
-    if (!id || ids.includes(id)) {
+    if (!id || ids.includes(id) || await AsyncStorage.getItem(notificationsKey) === 'false') {
       return { count: ids.length, added: false };
     }
 
@@ -45,6 +50,18 @@ export function recordNotification({
 
 export function getExerciseMessaging() {
   return getApps().length ? getMessaging() : null;
+}
+
+export function updatePushSubscription(enabled: boolean) {
+  const update = subscriptionUpdate.then(async () => {
+    const messaging = getExerciseMessaging();
+    if (messaging) {
+      await setAutoInitEnabled(messaging, enabled);
+      if (!enabled) await deleteToken(messaging);
+    }
+  });
+  subscriptionUpdate = update.catch(() => undefined);
+  return update;
 }
 
 export async function requestNotificationPermission() {
@@ -65,6 +82,7 @@ function logNotificationError(error: unknown) {
 
 export function useNotificationCount() {
   const [count, setCount] = useState(0);
+  const notificationTitle = useLabels().notificationTitle;
 
   useEffect(() => {
     let active = true;
@@ -89,7 +107,7 @@ export function useNotificationCount() {
       updateCount(result.count);
       if (active && foreground && result.added && message.notification) {
         Alert.alert(
-          message.notification.title || 'Notification',
+          message.notification.title || notificationTitle,
           message.notification.body,
         );
       }
@@ -127,7 +145,7 @@ export function useNotificationCount() {
       unsubscribeForeground?.();
       unsubscribeOpened?.();
     };
-  }, []);
+  }, [notificationTitle]);
 
   return count;
 }

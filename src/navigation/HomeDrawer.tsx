@@ -14,34 +14,41 @@ import { useAppColors } from "../theme";
 export type HomeDrawerSettings = {
   count: number;
   dark: boolean;
-  biometricEnabled: boolean;
-  biometricBusy: boolean;
+  notificationsEnabled: boolean;
   onChangeTheme: (dark: boolean) => void;
-  onChangeBiometrics: (enabled: boolean) => void;
   onLogout: () => void;
 };
 
 export function HomeDrawer({
   count,
   dark,
-  biometricEnabled,
-  biometricBusy,
+  notificationsEnabled,
   onChangeTheme,
-  onChangeBiometrics,
   onLogout,
   ...drawer
 }: DrawerContentComponentProps & HomeDrawerSettings) {
   const labels = useLabels();
   const colors = useAppColors();
   const insets = useSafeAreaInsets();
+  const activeRoute = drawer.state.routes[drawer.state.index].name;
+
+  function openRoute(name: "Home" | "Settings") {
+    drawer.navigation.navigate(name);
+    drawer.navigation.closeDrawer();
+  }
 
   return (
     <View style={styles.drawer}>
       <DrawerContentScrollView {...drawer}>
         <DrawerItem
           label={labels.home}
-          focused
-          onPress={drawer.navigation.closeDrawer}
+          focused={activeRoute === "Home"}
+          onPress={() => openRoute("Home")}
+        />
+        <DrawerItem
+          label={labels.settings}
+          focused={activeRoute === "Settings"}
+          onPress={() => openRoute("Settings")}
         />
         <Text style={[styles.counter, { color: colors.muted }]}>
           {labels.notifications} ({count})
@@ -56,18 +63,7 @@ export function HomeDrawer({
             value={dark}
           />
         </View>
-        <View style={styles.setting}>
-          <Text style={[styles.settingLabel, { color: colors.text }]}>
-            {labels.biometrics}
-          </Text>
-          <Switch
-            accessibilityLabel={labels.biometrics}
-            disabled={biometricBusy}
-            onValueChange={onChangeBiometrics}
-            value={biometricEnabled}
-          />
-        </View>
-        {__DEV__ && <DeviceToken />}
+        {__DEV__ && notificationsEnabled && <DeviceToken />}
       </DrawerContentScrollView>
       <View
         style={[

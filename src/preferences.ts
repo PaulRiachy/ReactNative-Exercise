@@ -3,6 +3,11 @@ import { useEffect, useState } from 'react';
 import { Alert, Appearance } from 'react-native';
 import { verifyBiometrics } from './services/biometrics';
 import { useLabels } from './services/cmsLabels';
+import {
+  notificationsKey,
+  requestNotificationPermission,
+  updatePushSubscription,
+} from './services/notifications';
 
 const themeKey = 'apex.dark-mode';
 const biometricsKey = 'apex.biometric-login';
@@ -14,17 +19,29 @@ export function usePreferences() {
   const [dark, setDark] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricBusy, setBiometricBusy] = useState(false);
+  const [biometricEmail, setBiometricEmail] = useState<string | null>(null);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [notificationsBusy, setNotificationsBusy] = useState(false);
   const [walkthroughComplete, setWalkthroughComplete] = useState(false);
 
   useEffect(() => {
     let mounted = true;
-    AsyncStorage.multiGet([themeKey, biometricsKey, walkthroughKey])
+    AsyncStorage.multiGet([themeKey, biometricsKey, walkthroughKey, notificationsKey])
       .then(entries => {
         if (mounted) {
           const saved = new Map(entries);
           setDark(saved.get(themeKey) === 'true');
-          setBiometricEnabled(saved.get(biometricsKey) === 'true');
+          const biometric = saved.get(biometricsKey);
+          const email = biometric?.includes('@') ? biometric : null;
+          setBiometricEmail(email);
+          setBiometricEnabled(biometric === 'true' || email !== null);
           setWalkthroughComplete(saved.get(walkthroughKey) === 'true');
+          if (saved.get(notificationsKey) === 'false') {
+            setNotificationsEnabled(false);
+            updatePushSubscription(false).catch(() => {
+              console.warn('Could not pause the Firebase subscription.');
+            });
+          }
         }
       })
       .catch(() => undefined)
@@ -51,7 +68,7 @@ export function usePreferences() {
     });
   }
 
-  async function changeBiometrics(enabled: boolean) {
+  async function changeBiometrics(enabled: boolean, email: string | null) {
     if (biometricBusy) {
       return;
     }
@@ -70,12 +87,28 @@ export function usePreferences() {
         }
       }
 
-      await AsyncStorage.setItem(biometricsKey, String(enabled));
+      await AsyncStorage.setItem(biometricsKey, enabled ? (email ?? 'true') : 'false');
       setBiometricEnabled(enabled);
+      setBiometricEmail(enabled ? email : null);
     } catch {
       Alert.alert(labels.settingsError);
     } finally {
       setBiometricBusy(false);
+    }
+  }
+
+  async function changeNotifications(enabled: boolean) {
+    if (notificationsBusy) return;
+    setNotificationsBusy(true);
+    try {
+      await AsyncStorage.setItem(notificationsKey, String(enabled));
+      setNotificationsEnabled(enabled);
+      await updatePushSubscription(enabled);
+      if (enabled) await requestNotificationPermission();
+    } catch {
+      Alert.alert(labels.notificationSettingsError);
+    } finally {
+      setNotificationsBusy(false);
     }
   }
 
@@ -91,8 +124,12 @@ export function usePreferences() {
     dark,
     biometricEnabled,
     biometricBusy,
+    biometricEmail,
+    notificationsEnabled,
+    notificationsBusy,
     changeTheme,
     changeBiometrics,
+    changeNotifications,
     walkthroughComplete,
     completeWalkthrough,
   };

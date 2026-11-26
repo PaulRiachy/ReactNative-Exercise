@@ -45,8 +45,8 @@ If Ninja reports that `build.ninja` is still dirty on Windows, install CMake 3.3
 1. Check that both login placeholders are visible. Enter `demo@example.com` and any nonblank password, and check that the fields stay reachable with the keyboard open. Use the eye button to reveal or hide the password. Tap **Login** and press **OK** on **Welcome to Apex**. The first successful login opens the three-page tour. Finish or skip it to open Home, then sign in again to verify the tour stays dismissed.
 2. Home initially shows six country cards in two columns, with populations and flags where available. Scroll near the end to fetch six more. You can also use **Load 6 more**.
 3. Tap a country and select **Pay by Cash**. Compare the prefilled population with the card, then tap **Pay** and acknowledge the simulated confirmation. Open a country again and select **Pay by Whish Money** to load Google in the app.
-4. Open the hamburger menu in the Home header. Confirm that **Home** closes the drawer and the **Notifications** count is visible. Toggle **Dark mode**, then reopen the app to check that it remembers your choice.
-5. Enroll a fingerprint or compatible face unlock in Android Settings. Sign in with the demo email and password, enable **Biometric login** in the drawer, and complete the Android prompt. Tap **Logout** at the bottom of the drawer and try **Sign in with biometrics**. Return to the drawer and disable the switch to remove the biometric option. Password login remains available.
+4. Open the drawer and check the notification count and **Dark mode**. In **Settings**, check the app-specific install ID and the Android and app versions. Switch to Arabic and confirm the layout moves right to left. Switch back to English to restore the left-to-right layout.
+5. Enroll a fingerprint or compatible face unlock in Android Settings. Sign in with your email and password, open **Settings**, and enable **Biometric login** by completing the Android prompt. Log out and try **Sign in with biometrics**. Disable the switch to remove the biometric option. Use the separate **Push notifications** switch to pause or resume delivery. After resuming, copy the current test token for a new Postman test.
 
 ## Local CMS
 
@@ -62,11 +62,19 @@ Forward the CMS port to the connected Android device. Repeat this after reconnec
 adb reverse tcp:3000 tcp:3000
 ```
 
-Open [the CMS editor](http://127.0.0.1:3000) on your computer. Change **Login title** or **Demo username** and select **Save changes**. The animated splash fetches the saved content on launch. The app also refreshes when it returns to the foreground and every 15 seconds while open.
+Open [the CMS editor](http://127.0.0.1:3000) on your computer. Select **English** or **العربية**, edit the labels, and select **Save changes**. The splash loads the selected language, and the app refreshes when it returns to the foreground and every 15 seconds while open.
 
-Stop the CMS and reopen the app to test the bundled [labels.json](src/labels.json). The splash allows up to three seconds for the CMS to respond, then the app opens with the bundled labels. An open app keeps the latest successful copy during a temporary outage.
+Stop the CMS and reopen the app to test the bundled [English labels](src/labels.json) or [Arabic labels](src/labels.ar.json). An open app keeps the latest successful copy during a temporary outage.
 
-Debug builds use `http://127.0.0.1:3000` by default. To use another CMS, set `CMS_URL` in `.env` to the base address and restart Metro. It should serve the same JSON shape at `/api/labels`. Use an HTTPS address for a release build. The local editor listens only on this computer and saves changes to the ignored `cms/content.json` file.
+Debug builds use `http://127.0.0.1:3000` by default. To use another CMS, set `CMS_URL` in `.env` to the base address and restart Metro. English labels are available at `/api/labels` and Arabic labels at `/api/labels?lang=ar`. Use an HTTPS address for a release build. The local editor listens only on this computer and saves changes to the ignored `cms/content.json` file.
+
+## Country report PDF and email
+
+1. Install Chrome or Edge on the computer running the CMS. The server detects standard installations. For a custom installation, set `PUPPETEER_EXECUTABLE_PATH` in `.env` to the full executable path and restart the CMS. [Puppeteer Core](https://pptr.dev/guides/installation)
+2. To enable email, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM` in `.env`. For Gmail, use `smtp.gmail.com`, port `587`, your Gmail address, and a Google app password in `SMTP_PASSWORD`. Restart the CMS after changes and open a new PDF preview. [Google app passwords](https://support.google.com/mail/answer/185833)
+3. Connect Android to the [local CMS](#local-cms). Sign in with an email address you can receive mail at and any nonblank demo password. On Home, load the countries you want and tap **PDF**. The preview shows one page with the loaded countries, flags where available, and populations. Tap **Send** above the preview to email the same PDF to your sign-in address.
+
+The editor and report endpoints run on localhost for the exercise. Sending from a shared deployment would require server-side account authentication.
 
 ## Countries API
 

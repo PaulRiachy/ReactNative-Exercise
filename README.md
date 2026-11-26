@@ -1,6 +1,6 @@
 # Apex React Native Exercise
 
-An Android app built with React Native and TypeScript. It includes a demo login, a country grid with flags, simulated payment flows, and a drawer with dark mode, biometric login, and a Firebase notification count.
+An Android app built with React Native and TypeScript. It includes a country grid, simulated payments, English and Arabic settings, push notifications, and a one-page PDF country report.
 
 ## Quick start
 
@@ -14,11 +14,12 @@ An Android app built with React Native and TypeScript. It includes a demo login,
 
    Add your REST Countries key as `REST_COUNTRIES_API_KEY` in `.env`.
 3. Run `npm.cmd start` in one terminal. From a second terminal in the same folder, run `npm.cmd run android -- --active-arch-only`.
-4. Sign in with `demo@example.com` and any nonblank password. The first successful login opens a three-page walkthrough. Tap a country to try the simulated payment options or use the drawer to change the theme or enable biometrics.
+4. Sign in with `demo@example.com` and any nonblank password. The first login opens a short walkthrough. Open **Settings** in the drawer to change language, pause notifications, or enable biometrics.
 
 ## Optional integrations
 
-- **CMS.** Run `adb reverse tcp:3000 tcp:3000` and then `npm.cmd run cms`. Open the [local editor](http://127.0.0.1:3000) to change app labels and messages. The app fetches updates on launch and while open. It starts with [bundled labels](src/labels.json) if the CMS is unavailable.
+- **CMS.** Run `adb reverse tcp:3000 tcp:3000` and `npm.cmd run cms`. Use the [local editor](http://127.0.0.1:3000) to update English and Arabic labels. The app uses bundled labels in each language when the CMS is unavailable.
+- **Country PDF.** With the CMS running and Chrome or Edge installed, tap **PDF** on Home. Set up SMTP to email the previewed report to the sign-in email. See [PDF setup](SETUP.md#country-report-pdf-and-email).
 - **Firebase Cloud Messaging.** Add your Firebase project's `google-services.json` to `android/app/` for package `com.apexexercise`, then rebuild. See [Firebase setup](SETUP.md#configure-firebase) and the [Postman test](SETUP.md#send-an-fcm-test-from-postman).
 
 ## Project layout

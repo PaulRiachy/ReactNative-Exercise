@@ -7,18 +7,44 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.uimanager.ViewManager
+import android.content.Context
+import android.os.Build
+import java.util.UUID
 
 class ApexBiometricsPackage : ReactPackage {
   override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> =
-      listOf(ApexBiometricsModule(context))
+      listOf(ApexBiometricsModule(context), ApexDeviceInfoModule(context))
 
   override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> =
       emptyList()
+}
+
+class ApexDeviceInfoModule(context: ReactApplicationContext) :
+    ReactContextBaseJavaModule(context) {
+  override fun getName() = "ApexDeviceInfo"
+
+  @ReactMethod
+  fun getInfo(promise: Promise) {
+    val preferences = reactApplicationContext.getSharedPreferences("apex-install", Context.MODE_PRIVATE)
+    val installId = preferences.getString("id", null) ?: UUID.randomUUID().toString().also {
+      if (!preferences.edit().putString("id", it).commit()) {
+        promise.reject("install_id", "Could not save the install ID.")
+        return
+      }
+    }
+    promise.resolve(Arguments.createMap().apply {
+      putString("deviceId", installId)
+      putString("osVersion", Build.VERSION.RELEASE)
+      putString("appVersion", reactApplicationContext.packageManager
+          .getPackageInfo(reactApplicationContext.packageName, 0).versionName)
+    })
+  }
 }
 
 class ApexBiometricsModule(context: ReactApplicationContext) :

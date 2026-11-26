@@ -1,3 +1,4 @@
+import { useLocale } from "@react-navigation/native";
 import React, { type ReactNode } from "react";
 import {
   StyleSheet,
@@ -20,10 +21,12 @@ export function TextField({
   ...props
 }: TextFieldProps) {
   const colors = useAppColors();
+  const { direction } = useLocale();
+  const textAlign = direction === "rtl" ? "right" : "left";
 
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+      <Text style={[styles.label, { color: colors.text, textAlign }]}>{label}</Text>
       <View
         style={[
           styles.box,
@@ -38,7 +41,7 @@ export function TextField({
           accessibilityLabel={label}
           editable={editable}
           placeholderTextColor={colors.placeholder}
-          style={[styles.input, { color: colors.text }]}
+          style={[styles.input, { color: colors.text, textAlign }]}
           underlineColorAndroid="transparent"
           {...props}
         />

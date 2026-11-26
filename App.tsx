@@ -10,10 +10,11 @@ import { usePreferences } from './src/preferences';
 import { CashScreen } from './src/screens/CashScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
+import { SettingsScreen, type SettingsProps } from './src/screens/SettingsScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { WalkthroughScreen } from './src/screens/WalkthroughScreen';
 import { WhishScreen } from './src/screens/WhishScreen';
-import { LabelsContext, useCmsLabels, useLabels } from './src/services/cmsLabels';
+import { LabelsContext, useCmsLabels, useLabels, type Language } from './src/services/cmsLabels';
 import type { Country } from './src/services/countries';
 import { requestNotificationPermission, useNotificationCount } from './src/services/notifications';
 import { darkTheme, lightTheme } from './src/theme';
@@ -27,45 +28,67 @@ type StackRoutes = {
 };
 
 const Stack = createNativeStackNavigator<StackRoutes>();
-const Drawer = createDrawerNavigator<{ Home: undefined }>();
+const Drawer = createDrawerNavigator<{ Home: undefined; Settings: undefined }>();
 
 type MainProps = {
   settings: HomeDrawerSettings;
+  deviceSettings: SettingsProps;
+  accountEmail: string | null;
   onCash: (country: Country) => void;
   onWhish: () => void;
 };
 
-function Main({ settings, onCash, onWhish }: MainProps) {
+function Main({ settings, deviceSettings, accountEmail, onCash, onWhish }: MainProps) {
   const labels = useLabels();
 
   return (
     <Drawer.Navigator
       drawerContent={props => <HomeDrawer {...props} {...settings} />}
-      screenOptions={{ drawerPosition: 'left' }}
     >
       <Drawer.Screen name="Home" options={{ title: labels.home }}>
-        {() => <HomeScreen onCash={onCash} onWhish={onWhish} />}
+        {() => (
+          <HomeScreen
+            onCash={onCash}
+            onWhish={onWhish}
+            accountEmail={accountEmail}
+            language={deviceSettings.language}
+          />
+        )}
+      </Drawer.Screen>
+      <Drawer.Screen name="Settings" options={{ title: labels.settings }}>
+        {() => <SettingsScreen {...deviceSettings} />}
       </Drawer.Screen>
     </Drawer.Navigator>
   );
 }
 
-function AppContent({ contentReady }: { contentReady: boolean }) {
+function AppContent({ contentReady, language, changeLanguage }: {
+  contentReady: boolean;
+  language: Language;
+  changeLanguage: (language: Language) => void;
+}) {
   const labels = useLabels();
   const [stage, setStage] = useState<'login' | 'walkthrough' | 'home'>('login');
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const count = useNotificationCount();
   const preferences = usePreferences();
-  const logout = useCallback(() => setStage('login'), []);
+  const logout = useCallback(() => {
+    setAccountEmail(null);
+    setStage('login');
+  }, []);
   const theme = preferences.dark ? darkTheme : lightTheme;
 
   function openHome() {
     setStage('home');
-    requestNotificationPermission().catch(error => {
-      console.warn('Could not request notification permission.', error);
-    });
+    if (preferences.notificationsEnabled) {
+      requestNotificationPermission().catch(error => {
+        console.warn('Could not request notification permission.', error);
+      });
+    }
   }
 
-  function login() {
+  function login(email: string | null) {
+    setAccountEmail(email);
     if (preferences.walkthroughComplete) {
       openHome();
     } else {
@@ -81,10 +104,8 @@ function AppContent({ contentReady }: { contentReady: boolean }) {
   const drawerSettings: HomeDrawerSettings = {
     count,
     dark: preferences.dark,
-    biometricEnabled: preferences.biometricEnabled,
-    biometricBusy: preferences.biometricBusy,
+    notificationsEnabled: preferences.notificationsEnabled,
     onChangeTheme: preferences.changeTheme,
-    onChangeBiometrics: preferences.changeBiometrics,
     onLogout: logout,
   };
 
@@ -92,7 +113,7 @@ function AppContent({ contentReady }: { contentReady: boolean }) {
     <>
       <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} />
       {contentReady && preferences.ready ? (
-        <NavigationContainer theme={theme}>
+        <NavigationContainer theme={theme} direction={language === 'ar' ? 'rtl' : 'ltr'}>
           <Stack.Navigator>
             {stage === 'home' ? (
               <Stack.Group navigationKey="authenticated">
@@ -100,6 +121,18 @@ function AppContent({ contentReady }: { contentReady: boolean }) {
                   {({ navigation }) => (
                     <Main
                       settings={drawerSettings}
+                      deviceSettings={{
+                        language,
+                        onChangeLanguage: changeLanguage,
+                        biometricEnabled: preferences.biometricEnabled,
+                        biometricBusy: preferences.biometricBusy,
+                        onChangeBiometrics: enabled =>
+                          preferences.changeBiometrics(enabled, accountEmail),
+                        notificationsEnabled: preferences.notificationsEnabled,
+                        notificationsBusy: preferences.notificationsBusy,
+                        onChangeNotifications: preferences.changeNotifications,
+                      }}
+                      accountEmail={accountEmail}
                       onCash={country => navigation.navigate('Cash', { country })}
                       onWhish={() => navigation.navigate('Whish')}
                     />
@@ -123,7 +156,11 @@ function AppContent({ contentReady }: { contentReady: boolean }) {
             ) : (
               <Stack.Screen name="Login" options={{ headerShown: false }}>
                 {() => (
-                  <LoginScreen biometricEnabled={preferences.biometricEnabled} onLogin={login} />
+                  <LoginScreen
+                    biometricEnabled={preferences.biometricEnabled}
+                    biometricEmail={preferences.biometricEmail}
+                    onLogin={login}
+                  />
                 )}
               </Stack.Screen>
             )}
@@ -139,13 +176,13 @@ function AppContent({ contentReady }: { contentReady: boolean }) {
 }
 
 export default function App() {
-  const { labels, ready } = useCmsLabels();
+  const { labels, language, ready, changeLanguage } = useCmsLabels();
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <GestureHandlerRootView style={[styles.root, { direction: language === 'ar' ? 'rtl' : 'ltr' }]}>
       <SafeAreaProvider>
         <LabelsContext.Provider value={labels}>
-          <AppContent contentReady={ready} />
+          <AppContent contentReady={ready} language={language} changeLanguage={changeLanguage} />
         </LabelsContext.Provider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

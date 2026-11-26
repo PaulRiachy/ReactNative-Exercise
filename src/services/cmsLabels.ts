@@ -1,28 +1,33 @@
 import { CMS_URL } from '@env';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import fallback from '../labels.json';
+import english from '../labels.json';
+import arabic from '../labels.ar.json';
 
-type Labels = typeof fallback;
-const labelKeys = Object.keys(fallback) as Array<keyof Labels>;
-const cmsUrl = (CMS_URL?.trim() || (__DEV__ ? 'http://127.0.0.1:3000' : '')).replace(
+export type Language = 'en' | 'ar';
+type Labels = typeof english;
+const fallbacks: Record<Language, Labels> = { en: english, ar: arabic };
+const languageKey = 'apex.language';
+const labelKeys = Object.keys(english) as Array<keyof Labels>;
+export const cmsUrl = (CMS_URL?.trim() || (__DEV__ ? 'http://127.0.0.1:3000' : '')).replace(
   /\/+$/,
   '',
 );
 
-export const LabelsContext = createContext<Labels>(fallback);
+export const LabelsContext = createContext<Labels>(english);
 
 export function useLabels() {
   return useContext(LabelsContext);
 }
 
-function parseLabels(value: unknown): Labels {
+function parseLabels(value: unknown, language: Language): Labels {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('Invalid CMS response.');
   }
 
   const incoming = value as Record<string, unknown>;
-  const labels = { ...fallback };
+  const labels = { ...fallbacks[language] };
   for (const key of labelKeys) {
     const text = incoming[key];
     if (typeof text === 'string' && text.trim() && text.length <= 200) {
@@ -33,10 +38,23 @@ function parseLabels(value: unknown): Labels {
 }
 
 export function useCmsLabels() {
-  const [labels, setLabels] = useState(fallback);
+  const [language, setLanguage] = useState<Language | null>(null);
+  const [content, setContent] = useState<Partial<Record<Language, Labels>>>({});
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem(languageKey)
+      .catch(() => null)
+      .then(saved => {
+        if (mounted) setLanguage(saved === 'ar' ? 'ar' : 'en');
+      });
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!language) return;
+    const selectedLanguage = language;
     let mounted = true;
     let request: AbortController | undefined;
     let splashVisible = false;
@@ -62,17 +80,21 @@ export function useCmsLabels() {
       const deadline = setTimeout(() => controller.abort(), 3000);
 
       try {
-        const response = await fetch(cmsUrl + '/api/labels', {
+        const suffix = selectedLanguage === 'ar' ? '?lang=ar' : '';
+        const response = await fetch(cmsUrl + '/api/labels' + suffix, {
           signal: controller.signal,
         });
         if (!response.ok) {
           return;
         }
-        const next = parseLabels(await response.json());
+        const next = parseLabels(await response.json(), selectedLanguage);
         if (mounted) {
-          setLabels(current =>
-            labelKeys.every(key => current[key] === next[key]) ? current : next,
-          );
+          setContent(current => {
+            const previous = current[selectedLanguage];
+            return previous && labelKeys.every(key => previous[key] === next[key])
+              ? current
+              : { ...current, [selectedLanguage]: next };
+          });
         }
       } catch {
         // Keep the bundled labels on startup and the last loaded labels afterward.
@@ -104,7 +126,20 @@ export function useCmsLabels() {
       clearInterval(poll);
       appState.remove();
     };
-  }, []);
+  }, [language]);
 
-  return { labels, ready };
+  function changeLanguage(next: Language) {
+    setLanguage(next);
+    AsyncStorage.setItem(languageKey, next).catch(() => {
+      console.warn('Could not save the language preference.');
+    });
+  }
+
+  const activeLanguage = language ?? 'en';
+  return {
+    labels: content[activeLanguage] ?? fallbacks[activeLanguage],
+    language: activeLanguage,
+    changeLanguage,
+    ready,
+  };
 }

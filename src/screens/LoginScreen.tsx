@@ -20,9 +20,11 @@ import { useAppColors } from "../theme";
 export function LoginScreen({
   onLogin,
   biometricEnabled,
+  biometricEmail,
 }: {
-  onLogin: () => void;
+  onLogin: (email: string | null) => void;
   biometricEnabled: boolean;
+  biometricEmail: string | null;
 }) {
   const labels = useLabels();
   const colors = useAppColors();
@@ -43,16 +45,16 @@ export function LoginScreen({
       return;
     }
 
-    confirmLogin();
+    confirmLogin(email.trim());
   }
 
-  function confirmLogin() {
+  function confirmLogin(accountEmail: string | null) {
     setError(null);
     Keyboard.dismiss();
     Alert.alert(
       labels.welcomeTitle,
       undefined,
-      [{ text: labels.confirm, onPress: onLogin }],
+      [{ text: labels.confirm, onPress: () => onLogin(accountEmail) }],
       {
         cancelable: false,
       },
@@ -66,7 +68,7 @@ export function LoginScreen({
     const result = await verifyBiometrics(labels.biometricLogin, labels.cancel);
     setBiometricBusy(false);
     if (result === "verified") {
-      confirmLogin();
+      confirmLogin(biometricEmail);
     } else if (result !== "cancelled") {
       setError(
         result === "unavailable" ? "biometricUnavailable" : "biometricError",
