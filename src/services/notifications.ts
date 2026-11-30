@@ -10,7 +10,8 @@ import {
   type FirebaseMessagingTypes,
 } from '@react-native-firebase/messaging';
 import { useEffect, useState } from 'react';
-import { Alert, AppState, PermissionsAndroid, Platform } from 'react-native';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
+import { showDialog } from '../components/SecureDialog';
 import { useLabels } from './cmsLabels';
 
 const storageKey = 'apex.notification-message-ids';
@@ -106,7 +107,7 @@ export function useNotificationCount() {
       const result = await recordNotification(message);
       updateCount(result.count);
       if (active && foreground && result.added && message.notification) {
-        Alert.alert(
+        showDialog(
           message.notification.title || notificationTitle,
           message.notification.body,
         );

@@ -29,6 +29,7 @@ local.properties
 !.env.example
 /android/app/google-services.json
 *firebase-adminsdk*.json
+ARCHITECTURE.md
 
 # Local CMS data
 /cms/content.json

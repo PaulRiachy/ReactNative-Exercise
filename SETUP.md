@@ -68,6 +68,18 @@ Stop the CMS and reopen the app to test the bundled [English labels](src/labels.
 
 Debug builds use `http://127.0.0.1:3000` by default. To use another CMS, set `CMS_URL` in `.env` to the base address and restart Metro. English labels are available at `/api/labels` and Arabic labels at `/api/labels?lang=ar`. Use an HTTPS address for a release build. The local editor listens only on this computer and saves changes to the ignored `cms/content.json` file.
 
+## Screen capture protection
+
+The app blocks screenshots, screen recording, `adb screencap`, and mirroring tools such as Vysor and scrcpy, which show a black frame. Protection is on by default. To change it, open the CMS editor and toggle **Block screenshots and screen recording** under **App settings**. The setting is stored as `settings.screenCaptureProtection` in `cms/content.json` and served at `GET /api/settings`. The app picks up the change within 15 seconds or when it returns to the foreground, and the drawer row **Screen capture protection** shows **Enabled** or **Disabled**.
+
+To test it:
+
+1. With protection on, press the screenshot buttons, start the system screen recorder, or run `adb exec-out screencap -p > shot.png`. Each attempt is blocked or produces a black image, and Vysor shows a black screen.
+2. Clear the checkbox in the CMS and wait up to 15 seconds. Captures and Vysor work again.
+3. Stop the CMS and cold-start the app. It applies the last value it received from the CMS.
+
+Pop-up messages are also protected: the welcome dialog, the payment confirmation, errors, and foreground notifications. They use the in-app `SecureDialog` instead of Android's native `Alert`, which would ignore the protection.
+
 ## Country report PDF and email
 
 1. Install Chrome or Edge on the computer running the CMS. The server detects standard installations. For a custom installation, set `PUPPETEER_EXECUTABLE_PATH` in `.env` to the full executable path and restart the CMS. [Puppeteer Core](https://pptr.dev/guides/installation)

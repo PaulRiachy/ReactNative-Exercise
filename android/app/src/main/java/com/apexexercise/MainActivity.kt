@@ -11,6 +11,8 @@ class MainActivity : ReactActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
+    // Apply screen-capture protection before the first frame is drawn.
+    ScreenSecurity.apply(this)
     super.onCreate(savedInstanceState)
   }
 

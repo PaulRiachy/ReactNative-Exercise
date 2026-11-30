@@ -5,7 +5,8 @@ import {
 } from "@react-navigation/drawer";
 import { getToken } from "@react-native-firebase/messaging";
 import React, { useState } from "react";
-import { Alert, StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, Text, View } from "react-native";
+import { showDialog } from "../components/SecureDialog";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLabels } from "../services/cmsLabels";
 import { getExerciseMessaging } from "../services/notifications";
@@ -15,6 +16,7 @@ export type HomeDrawerSettings = {
   count: number;
   dark: boolean;
   notificationsEnabled: boolean;
+  screenProtection: boolean;
   onChangeTheme: (dark: boolean) => void;
   onLogout: () => void;
 };
@@ -23,6 +25,7 @@ export function HomeDrawer({
   count,
   dark,
   notificationsEnabled,
+  screenProtection,
   onChangeTheme,
   onLogout,
   ...drawer
@@ -63,6 +66,30 @@ export function HomeDrawer({
             value={dark}
           />
         </View>
+        <View
+          style={styles.setting}
+          accessible
+          accessibilityLabel={`${labels.screenProtection}: ${
+            screenProtection ? labels.enabled : labels.disabled
+          }. ${labels.screenProtectionHint}`}
+        >
+          <View style={styles.settingText}>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>
+              {labels.screenProtection}
+            </Text>
+            <Text style={[styles.hint, { color: colors.muted }]}>
+              {labels.screenProtectionHint}
+            </Text>
+          </View>
+          <Text
+            style={[
+              styles.status,
+              { color: screenProtection ? colors.text : colors.muted },
+            ]}
+          >
+            {screenProtection ? labels.enabled : labels.disabled}
+          </Text>
+        </View>
         {__DEV__ && notificationsEnabled && <DeviceToken />}
       </DrawerContentScrollView>
       <View
@@ -93,7 +120,7 @@ function DeviceToken() {
 
     const messaging = getExerciseMessaging();
     if (!messaging) {
-      Alert.alert(labels.firebaseSetupError);
+      showDialog(labels.firebaseSetupError);
       return;
     }
 
@@ -101,7 +128,7 @@ function DeviceToken() {
     try {
       setToken(await getToken(messaging));
     } catch {
-      Alert.alert(labels.deviceTokenError);
+      showDialog(labels.deviceTokenError);
     } finally {
       setLoading(false);
     }
@@ -133,6 +160,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   settingLabel: { flex: 1, fontSize: 15 },
+  settingText: { flex: 1, paddingVertical: 6 },
+  hint: { fontSize: 12 },
+  status: { fontSize: 14, fontWeight: "600" },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 4 },
   token: { marginHorizontal: 16, fontSize: 13 },
 });

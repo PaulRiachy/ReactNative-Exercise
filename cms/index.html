@@ -21,7 +21,13 @@
     button:disabled { opacity: .55; cursor: default; }
     input:focus-visible, button:focus-visible { outline: 2px solid #2454a4; outline-offset: 2px; }
     #status { color: #495567; }
-    #status[data-error="true"] { color: #a12633; }
+    #status[data-error="true"], #settings-status[data-error="true"] { color: #a12633; }
+    .settings { margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid #dce2ea; border-radius: 12px; background: #fff; }
+    .settings h2 { margin: 0 0 .75rem; font-size: 1.15rem; }
+    .toggle { display: flex; align-items: center; gap: .75rem; font-weight: 600; }
+    .toggle input { width: 1.25rem; min-height: 1.25rem; height: 1.25rem; flex-shrink: 0; accent-color: #2454a4; }
+    .settings p { margin: .35rem 0 0; color: #495567; font-size: .92rem; }
+    #settings-status { color: #495567; }
   </style>
 </head>
 <body>
@@ -30,6 +36,15 @@
       <h1>Apex CMS</h1>
       <p>Edit the labels, demo username, and messages shown in the app.</p>
     </header>
+    <section class="settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">App settings</h2>
+      <label class="toggle">
+        <input id="screen-protection" type="checkbox" disabled>
+        Block screenshots and screen recording
+      </label>
+      <p>Applies to the device's screenshot and recording tools, adb capture, and mirroring apps such as Vysor.</p>
+      <p id="settings-status" role="status">Loading settings…</p>
+    </section>
     <form id="editor">
       <div class="toolbar">
         <select id="language" aria-label="Content language">
@@ -86,6 +101,49 @@
       }
     }
 
+    const screenProtection = document.querySelector('#screen-protection');
+    const settingsStatus = document.querySelector('#settings-status');
+
+    function showSettingsStatus(message, error = false) {
+      settingsStatus.textContent = message;
+      settingsStatus.dataset.error = error;
+    }
+
+    async function loadSettings() {
+      try {
+        const response = await fetch('/api/settings');
+        if (!response.ok) throw new Error();
+        const settings = await response.json();
+        screenProtection.checked = settings.screenCaptureProtection === true;
+        screenProtection.disabled = false;
+        showSettingsStatus('');
+      } catch {
+        showSettingsStatus('Could not load settings. Reload to try again.', true);
+      }
+    }
+
+    screenProtection.addEventListener('change', async () => {
+      const enabled = screenProtection.checked;
+      screenProtection.disabled = true;
+      showSettingsStatus('Saving…');
+      try {
+        const response = await fetch('/api/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ screenCaptureProtection: enabled }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        screenProtection.checked = result.screenCaptureProtection;
+        showSettingsStatus('Saved. The app refreshes within 15 seconds.');
+      } catch (error) {
+        screenProtection.checked = !enabled;
+        showSettingsStatus(error.message || 'Could not save the setting.', true);
+      } finally {
+        screenProtection.disabled = false;
+      }
+    });
+
     language.addEventListener('change', load);
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -109,6 +167,7 @@
       }
     });
 
+    loadSettings();
     load();
   </script>
 </body>

@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -12,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionButton } from "../components/ActionButton";
 import { PasswordToggle } from "../components/PasswordToggle";
+import { showDialog } from "../components/SecureDialog";
 import { TextField } from "../components/TextField";
 import { verifyBiometrics } from "../services/biometrics";
 import { useLabels } from "../services/cmsLabels";
@@ -51,7 +51,7 @@ export function LoginScreen({
   function confirmLogin(accountEmail: string | null) {
     setError(null);
     Keyboard.dismiss();
-    Alert.alert(
+    showDialog(
       labels.welcomeTitle,
       undefined,
       [{ text: labels.confirm, onPress: () => onLogin(accountEmail) }],

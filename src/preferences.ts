@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { Alert, Appearance } from 'react-native';
+import { Appearance } from 'react-native';
+import { showDialog } from './components/SecureDialog';
 import { verifyBiometrics } from './services/biometrics';
 import { useLabels } from './services/cmsLabels';
 import {
@@ -64,7 +65,7 @@ export function usePreferences() {
   function changeTheme(enabled: boolean) {
     setDark(enabled);
     AsyncStorage.setItem(themeKey, String(enabled)).catch(() => {
-      Alert.alert(labels.settingsError);
+      showDialog(labels.settingsError);
     });
   }
 
@@ -79,7 +80,7 @@ export function usePreferences() {
         const result = await verifyBiometrics(labels.enableBiometrics, labels.cancel);
         if (result !== 'verified') {
           if (result !== 'cancelled') {
-            Alert.alert(
+            showDialog(
               result === 'unavailable' ? labels.biometricUnavailable : labels.biometricError,
             );
           }
@@ -91,7 +92,7 @@ export function usePreferences() {
       setBiometricEnabled(enabled);
       setBiometricEmail(enabled ? email : null);
     } catch {
-      Alert.alert(labels.settingsError);
+      showDialog(labels.settingsError);
     } finally {
       setBiometricBusy(false);
     }
@@ -106,7 +107,7 @@ export function usePreferences() {
       await updatePushSubscription(enabled);
       if (enabled) await requestNotificationPermission();
     } catch {
-      Alert.alert(labels.notificationSettingsError);
+      showDialog(labels.notificationSettingsError);
     } finally {
       setNotificationsBusy(false);
     }

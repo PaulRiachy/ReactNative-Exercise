@@ -1,5 +1,6 @@
 import React from "react";
-import { Alert, ScrollView, StyleSheet, Text } from "react-native";
+import { ScrollView, StyleSheet, Text } from "react-native";
+import { showDialog } from "../components/SecureDialog";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ActionButton } from "../components/ActionButton";
 import { TextField } from "../components/TextField";
@@ -18,7 +19,7 @@ export function CashScreen({
   const colors = useAppColors();
 
   function pay() {
-    Alert.alert(labels.paymentSuccess, undefined, [
+    showDialog(labels.paymentSuccess, undefined, [
       { text: labels.confirm, onPress: onFinish },
     ]);
   }

@@ -5,6 +5,8 @@ import React, { useCallback, useState } from 'react';
 import { StatusBar, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { MenuButton } from './src/components/MenuButton';
+import { SecureDialogHost } from './src/components/SecureDialog';
 import { HomeDrawer, type HomeDrawerSettings } from './src/navigation/HomeDrawer';
 import { usePreferences } from './src/preferences';
 import { CashScreen } from './src/screens/CashScreen';
@@ -17,6 +19,7 @@ import { WhishScreen } from './src/screens/WhishScreen';
 import { LabelsContext, useCmsLabels, useLabels, type Language } from './src/services/cmsLabels';
 import type { Country } from './src/services/countries';
 import { requestNotificationPermission, useNotificationCount } from './src/services/notifications';
+import { useScreenSecurity } from './src/services/screenSecurity';
 import { darkTheme, lightTheme } from './src/theme';
 
 type StackRoutes = {
@@ -44,6 +47,14 @@ function Main({ settings, deviceSettings, accountEmail, onCash, onWhish }: MainP
   return (
     <Drawer.Navigator
       drawerContent={props => <HomeDrawer {...props} {...settings} />}
+      screenOptions={({ navigation }) => ({
+        headerLeft: () => (
+          <MenuButton
+            accessibilityLabel={labels.walkthroughMenuTitle}
+            onPress={navigation.toggleDrawer}
+          />
+        ),
+      })}
     >
       <Drawer.Screen name="Home" options={{ title: labels.home }}>
         {() => (
@@ -72,6 +83,7 @@ function AppContent({ contentReady, language, changeLanguage }: {
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const count = useNotificationCount();
   const preferences = usePreferences();
+  const screenSecurity = useScreenSecurity();
   const logout = useCallback(() => {
     setAccountEmail(null);
     setStage('login');
@@ -105,6 +117,7 @@ function AppContent({ contentReady, language, changeLanguage }: {
     count,
     dark: preferences.dark,
     notificationsEnabled: preferences.notificationsEnabled,
+    screenProtection: screenSecurity.enabled,
     onChangeTheme: preferences.changeTheme,
     onLogout: logout,
   };
@@ -171,6 +184,9 @@ function AppContent({ contentReady, language, changeLanguage }: {
           <SplashScreen />
         </ThemeProvider>
       )}
+      <ThemeProvider value={theme}>
+        <SecureDialogHost />
+      </ThemeProvider>
     </>
   );
 }

@@ -17,6 +17,16 @@ function validText(value) {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= 200;
 }
 
+const defaultSettings = { screenCaptureProtection: true };
+
+function loadSettings(saved) {
+  const value = saved?.screenCaptureProtection;
+  return {
+    screenCaptureProtection:
+      typeof value === 'boolean' ? value : defaultSettings.screenCaptureProtection,
+  };
+}
+
 function loadContent() {
   try {
     const saved = JSON.parse(readFileSync(contentPath, 'utf8'));
@@ -28,12 +38,16 @@ function loadContent() {
         ]),
       );
     }
-    return { en: merge('en', saved?.en ?? saved), ar: merge('ar', saved?.ar) };
+    return {
+      en: merge('en', saved?.en ?? saved),
+      ar: merge('ar', saved?.ar),
+      settings: loadSettings(saved?.settings),
+    };
   } catch (error) {
     if (error.code !== 'ENOENT') {
       console.warn('Could not read saved CMS content. Using bundled labels.');
     }
-    return defaults;
+    return { ...defaults, settings: { ...defaultSettings } };
   }
 }
 
@@ -64,39 +78,57 @@ async function readJson(request) {
   }
 }
 
-async function saveContent(request, response, language) {
+async function readEditorPayload(request, response) {
   if (
     request.headers.origin !== 'http://' + request.headers.host ||
     !hasJsonBody(request)
   ) {
     sendJson(response, 403, { error: 'Save changes from the local editor.' });
-    return;
+    return undefined;
   }
-
-  let payload;
   try {
-    payload = await readJson(request);
+    return await readJson(request);
   } catch (error) {
     sendJson(response, error.status || 400, { error: error.message });
-    return;
+    return undefined;
   }
+}
+
+function writeContent(response, next, result) {
+  try {
+    const tempPath = contentPath + '.tmp';
+    writeFileSync(tempPath, JSON.stringify(next, null, 2) + '\n', 'utf8');
+    renameSync(tempPath, contentPath);
+    content = next;
+    sendJson(response, 200, result);
+  } catch (error) {
+    console.error('Could not save CMS content.', error.message);
+    sendJson(response, 500, { error: 'Could not save changes. Try again.' });
+  }
+}
+
+async function saveContent(request, response, language) {
+  const payload = await readEditorPayload(request, response);
+  if (payload === undefined) return;
   if (!payload || !keys.every(key => validText(payload[key]))) {
     sendJson(response, 400, { error: 'Each field needs between 1 and 200 characters.' });
     return;
   }
 
   const labels = Object.fromEntries(keys.map(key => [key, payload[key]]));
-  const next = { ...content, [language]: labels };
-  try {
-    const tempPath = contentPath + '.tmp';
-    writeFileSync(tempPath, JSON.stringify(next, null, 2) + '\n', 'utf8');
-    renameSync(tempPath, contentPath);
-    content = next;
-    sendJson(response, 200, labels);
-  } catch (error) {
-    console.error('Could not save CMS content.', error.message);
-    sendJson(response, 500, { error: 'Could not save changes. Try again.' });
+  writeContent(response, { ...content, [language]: labels }, labels);
+}
+
+async function saveSettings(request, response) {
+  const payload = await readEditorPayload(request, response);
+  if (payload === undefined) return;
+  if (typeof payload?.screenCaptureProtection !== 'boolean') {
+    sendJson(response, 400, { error: 'Screen capture protection must be true or false.' });
+    return;
   }
+
+  const settings = { screenCaptureProtection: payload.screenCaptureProtection };
+  writeContent(response, { ...content, settings }, settings);
 }
 
 async function handleReport(request, response, path) {
@@ -139,6 +171,10 @@ createServer(async (request, response) => {
     sendJson(response, 200, content[language]);
   } else if (url.pathname === '/api/labels' && request.method === 'PUT') {
     await saveContent(request, response, language);
+  } else if (url.pathname === '/api/settings' && request.method === 'GET') {
+    sendJson(response, 200, content.settings);
+  } else if (url.pathname === '/api/settings' && request.method === 'PUT') {
+    await saveSettings(request, response);
   } else if (
     request.method === 'POST' &&
     (url.pathname === '/api/reports' || url.pathname === '/api/reports/send')
